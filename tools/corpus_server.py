@@ -102,16 +102,39 @@ def safe_stem(name):
     return (stem or "source")[:60]
 
 
-def unique_path(stem, suffix):
-    """`stem.png`, then `stem-2.png`, so re-uploading never overwrites the
-    image an existing entry cites."""
+def store_image_bytes(stem, suffix, raw):
+    """Store an image under its source name without duplicating a re-drop.
+
+    Re-uploading the exact same image for a source should keep pointing at
+    the existing file. Different image content still gets a fresh numbered
+    name: `stem.png`, then `stem-2.png`, so re-uploading never overwrites 
+    the image an existing entry cites."""
     IMAGES.mkdir(parents=True, exist_ok=True)
-    path = IMAGES / f"{stem}{suffix}"
-    n = 2
-    while path.exists():
-        path = IMAGES / f"{stem}-{n}{suffix}"
+    pattern = re.compile(rf"^{re.escape(stem)}(?:-(\d+))?{re.escape(suffix)}$")
+    matches = []
+    for path in IMAGES.iterdir():
+        if path.is_file() and pattern.match(path.name):
+            matches.append(path)
+    # Prefer the original name, then the lowest numbered variant. This is
+    # deterministic even when old duplicate files are already present.
+    def order(path):
+        match = pattern.match(path.name)
+        return int(match.group(1) or 1) if match else 0
+    for path in sorted(matches, key=order):
+        try:
+            if path.read_bytes() == raw:
+                return path
+        except OSError:
+            continue
+
+    n = 1
+    while True:
+        filename = f"{stem}{suffix}" if n == 1 else f"{stem}-{n}{suffix}"
+        path = IMAGES / filename
+        if not path.exists():
+            path.write_bytes(raw)
+            return path
         n += 1
-    return path
 
 
 class Handler(LocalHandler):
@@ -274,8 +297,8 @@ class Handler(LocalHandler):
         if len(raw) > MAX_IMAGE:
             return self.send_json({"error": "image is over 24 MB"}, 400)
 
-        path = unique_path(safe_stem(body.get("name")), IMAGE_TYPES[mime])
-        path.write_bytes(raw)
+        path = store_image_bytes(
+            safe_stem(body.get("name")), IMAGE_TYPES[mime], raw)
         return self.send_json({"file": path.name, "bytes": len(raw)})
 
     def fetch_image(self):
@@ -300,8 +323,7 @@ class Handler(LocalHandler):
             return self.send_json({"error": str(e)}, 400)
 
         stem = safe_stem(body.get("name") or meta.get("shortcode") or "source")
-        path = unique_path(stem, ext)
-        path.write_bytes(raw)
+        path = store_image_bytes(stem, ext, raw)
         return self.send_json({
             "file": path.name, "bytes": len(raw),
             "slide": meta.get("index"), "slides": meta.get("count"),

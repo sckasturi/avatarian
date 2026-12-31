@@ -248,6 +248,7 @@ input:focus, textarea:focus, select:focus {
   cursor: pointer;
 }
 .source-word:hover { background: var(--hover); }
+.source-word .avatarian-word { margin: 0; }
 .source-word.is-active { border-color: var(--accent); background: var(--hover); }
 .source-word-art { --glyph-size: 20px; }
 .source-word-key {

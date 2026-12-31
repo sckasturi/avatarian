@@ -9127,9 +9127,12 @@ window.AVATARIAN_CORPUS = {
         "l",
         "∅"
       ],
-      "count": 1,
+      "count": 4,
       "sources": [
-        "sevenhavens-book1.1"
+        "sevenhavens-book1.1",
+        "sevenhavens-book1.2",
+        "sevenhavens-book1.3",
+        "sevenhavens-book1.4"
       ],
       "confidence": "certain",
       "source": "sevenhavens-book1.1",
@@ -9141,6 +9144,33 @@ window.AVATARIAN_CORPUS = {
             "y": 0.11503672046803037,
             "width": 0.16956882255389716,
             "height": 0.04699167920029468
+          }
+        },
+        {
+          "source": "sevenhavens-book1.2",
+          "rect": {
+            "x": 0.41481896491350934,
+            "y": 0.11528570708230852,
+            "width": 0.16987183976468945,
+            "height": 0.044821191459321966
+          }
+        },
+        {
+          "source": "sevenhavens-book1.3",
+          "rect": {
+            "x": 0.414846921548766,
+            "y": 0.11478663994823828,
+            "width": 0.1703611222350475,
+            "height": 0.04583173671878436
+          }
+        },
+        {
+          "source": "sevenhavens-book1.4",
+          "rect": {
+            "x": 0.4152500187522588,
+            "y": 0.1157431905341196,
+            "width": 0.17020231982488804,
+            "height": 0.04503821374603817
           }
         }
       ],

@@ -4,6 +4,9 @@
 (function (root) {
   "use strict";
   const clamp = n => Math.max(0, Math.min(1, n));
+  // Fixed dimension for sighting thumbnails. Change this single value to
+  // resize both horizontal and vertical crops consistently.
+  const CROP_FIXED_SIZE = 80;
   function clean(r) {
     if (!r || ![r.x, r.y, r.width, r.height].every(Number.isFinite)) return null;
     const x = clamp(r.x), y = clamp(r.y);
@@ -22,7 +25,19 @@
     // images produce distorted crops and incorrect vertical offsets.
     const size = () => {
       if (!img.naturalWidth || !img.naturalHeight) return;
-      box.style.aspectRatio = `${r.width * img.naturalWidth} / ${r.height * img.naturalHeight}`;
+      // Rectangles are normalized against the full source image. Compare the
+      // resulting cropped pixel dimensions, not the normalized rect values:
+      // a non-square source can change the crop's actual orientation.
+      const cropWidth = r.width * img.naturalWidth;
+      const cropHeight = r.height * img.naturalHeight;
+      box.style.aspectRatio = `${cropWidth} / ${cropHeight}`;
+      if (cropWidth < cropHeight) {
+        box.style.width = `${CROP_FIXED_SIZE}px`;
+        box.style.height = `${CROP_FIXED_SIZE * cropHeight / cropWidth}px`;
+      } else {
+        box.style.height = `${CROP_FIXED_SIZE}px`;
+        box.style.width = `${CROP_FIXED_SIZE * cropWidth / cropHeight}px`;
+      }
     };
     img.addEventListener("load", size);
     img.style.width = `${100 / r.width}%`;

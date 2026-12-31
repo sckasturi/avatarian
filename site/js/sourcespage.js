@@ -35,12 +35,20 @@ function allSourcesOf(w) {
 // uncontested word that is just w.ipa; for a contested one the source may
 // have written a losing alternate, and showing what IT wrote — rather than
 // the corpus's winner — is the whole point of a per-source view.
-function spellingInSource(w, id) {
-  if ((w.sources || []).includes(id)) return { ipa: w.ipa, alt: false, rects: w.rects || [] };
-  for (const a of (w.alternates || [])) {
-    if ((a.sources || []).includes(id)) return { ipa: a.ipa, alt: true, rects: a.rects || [] };
+function spellingsInSource(w, id) {
+  const spellings = [];
+  if ((w.sources || []).includes(id)) {
+    spellings.push({ ipa: w.ipa, alt: false, rects: w.rects || [] });
   }
-  return { ipa: w.ipa, alt: false, rects: [] };
+  // A source can contain the same word more than once with different
+  // spellings. Keep every matching alternate instead of stopping at the
+  // winning spelling merely because this source also contributed it.
+  for (const a of (w.alternates || [])) {
+    if ((a.sources || []).includes(id)) {
+      spellings.push({ ipa: a.ipa, alt: true, rects: a.rects || [] });
+    }
+  }
+  return spellings;
 }
 
 // Invert the corpus: source id -> the words read off it. A word can carry
@@ -50,7 +58,9 @@ for (const id of Object.keys(SOURCES)) bySource[id] = [];
 for (const [key, w] of Object.entries(CORPUS.words || {})) {
   const label = w.gloss || key;
   for (const id of allSourcesOf(w)) {
-    (bySource[id] || (bySource[id] = [])).push({ key, label, ...spellingInSource(w, id) });
+    for (const spelling of spellingsInSource(w, id)) {
+      (bySource[id] || (bySource[id] = [])).push({ key, label, ...spelling });
+    }
   }
 }
 for (const id of Object.keys(bySource)) {
@@ -105,6 +115,147 @@ function setCardCollapsed(el, on) {
   }
 }
 
+// Full-window source viewer. Rectangles use normalized source-image coordinates,
+// so the overlay follows the image through zooming and panning.
+function openAnnotatedSource(id) {
+  const source = SOURCES[id] || {};
+  if (!source.image) return;
+  const annotations = [];
+  for (const w of (bySource[id] || [])) {
+    for (const item of (w.rects || [])) {
+      if (item.source === id && item.rect) annotations.push({ ...item.rect, ipa: w.ipa, label: w.label });
+    }
+  }
+
+  const modal = document.createElement("div");
+  modal.className = "source-image-lightbox";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", "Annotated source image: " + id);
+  const stage = document.createElement("div");
+  stage.className = "source-image-stage";
+  stage.title = "Scroll to zoom · drag to move · double-click to fit";
+  const img = document.createElement("img");
+  img.src = "sources/" + encodeURIComponent(source.image);
+  img.alt = "Annotated source image: " + id;
+  img.draggable = false;
+  const marks = document.createElement("div");
+  marks.className = "source-image-marks";
+  const tip = document.createElement("div");
+  tip.className = "source-image-tip";
+  tip.setAttribute("role", "tooltip");
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "source-image-close";
+  closeButton.textContent = "×";
+  closeButton.title = "Close (Esc)";
+  closeButton.setAttribute("aria-label", "Close annotated source image");
+  stage.append(img, marks, closeButton);
+  modal.appendChild(stage);
+  document.body.appendChild(modal);
+
+  let scale = 1, x = 0, y = 0, fit = 1, drag = null;
+  const apply = () => {
+    const transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    img.style.transform = transform;
+    marks.style.transform = transform;
+  };
+  const hideTip = () => tip.classList.remove("show");
+  const showTip = (mark, item, event) => {
+    tip.innerHTML = "";
+    const drawn = document.createElement("div");
+    drawn.className = "avatarian-word source-image-tip-word";
+    renderAvatarian(item.ipa, drawn);
+    const label = document.createElement("div");
+    label.className = "source-image-tip-label";
+    label.textContent = item.label;
+    tip.append(drawn, label);
+    tip.classList.add("show");
+    moveTip(event);
+  };
+  const moveTip = (event) => {
+    if (!tip.classList.contains("show")) return;
+    const left = Math.max(8, Math.min(event.clientX + 14, innerWidth - tip.offsetWidth - 8));
+    const top = Math.max(8, Math.min(event.clientY + 14, innerHeight - tip.offsetHeight - 8));
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  };
+  for (const item of annotations) {
+    const mark = document.createElement("button");
+    mark.type = "button";
+    mark.className = "source-image-mark";
+    mark.style.left = (item.x * 100) + "%";
+    mark.style.top = (item.y * 100) + "%";
+    mark.style.width = (item.width * 100) + "%";
+    mark.style.height = (item.height * 100) + "%";
+    mark.setAttribute("aria-label", item.label);
+    mark.addEventListener("pointerenter", (e) => showTip(mark, item, e));
+    mark.addEventListener("pointermove", moveTip);
+    mark.addEventListener("pointerleave", hideTip);
+    mark.addEventListener("focus", () => showTip(mark, item, { clientX: mark.getBoundingClientRect().left, clientY: mark.getBoundingClientRect().top }));
+    mark.addEventListener("blur", hideTip);
+    marks.appendChild(mark);
+  }
+  modal.appendChild(tip);
+
+  const reset = () => {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !W || !H) return;
+    fit = Math.min(W / w, H / h);
+    marks.style.width = w + "px";
+    marks.style.height = h + "px";
+    scale = fit;
+    x = (W - w * scale) / 2;
+    y = (H - h * scale) / 2;
+    apply();
+  };
+  img.addEventListener("load", reset);
+  if (img.complete && img.naturalWidth) reset();
+  const resizeObserver = new ResizeObserver(reset);
+  resizeObserver.observe(stage);
+  stage.addEventListener("wheel", (e) => {
+    if (e.target.closest(".source-image-close")) return;
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const next = Math.min(Math.max(scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), fit * 0.5), 12);
+    x = px - (px - x) * (next / scale);
+    y = py - (py - y) * (next / scale);
+    scale = next;
+    apply();
+  }, { passive: false });
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    drag = { px: e.clientX, py: e.clientY, x, y };
+    stage.setPointerCapture(e.pointerId);
+    stage.classList.add("dragging");
+    hideTip();
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    x = drag.x + e.clientX - drag.px;
+    y = drag.y + e.clientY - drag.py;
+    apply();
+  });
+  const endDrag = () => { drag = null; stage.classList.remove("dragging"); };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+  stage.addEventListener("dblclick", reset);
+  const close = () => {
+    resizeObserver.disconnect();
+    modal.remove();
+    document.body.classList.remove("source-image-open");
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  closeButton.addEventListener("click", close);
+  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+  document.addEventListener("keydown", onKey, true);
+  document.body.classList.add("source-image-open");
+  closeButton.focus();
+}
+
 function sourceCard(id) {
   const s = SOURCES[id] || {};
   const words = bySource[id] || [];
@@ -125,14 +276,16 @@ function sourceCard(id) {
 
   const href = sourceHref(id);
   if (s.image) {
-    const a = document.createElement("a");
+    const a = document.createElement("button");
+    a.type = "button";
     a.className = "source-thumb";
-    if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener"; }
+    a.setAttribute("aria-label", "Open annotated source image: " + id);
     const img = document.createElement("img");
     img.src = "sources/" + encodeURIComponent(s.image);
-    img.alt = "Reference image: " + id;
+    img.alt = "Annotated reference image: " + id;
     img.loading = "lazy";
     a.appendChild(img);
+    a.addEventListener("click", () => openAnnotatedSource(id));
     el.appendChild(a);
   } else {
     const ph = document.createElement("div");
@@ -164,16 +317,12 @@ function sourceCard(id) {
   if (s.where) {
     const where = whereEl = document.createElement("span");
     where.className = "source-where";
-    if (/^https?:\/\//.test(s.where)) {
-      const a = document.createElement("a");
-      a.href = s.where; a.target = "_blank"; a.rel = "noopener";
-      a.textContent = "original post ↗";
-      where.appendChild(a);
-    } else {
-      const sp = document.createElement("span");
-      sp.textContent = s.where;
-      where.appendChild(sp);
-    }
+    const a = document.createElement("a");
+    const external = /^https?:\/\//.test(s.where);
+    a.href = external ? s.where : (href || ("#source-" + id));
+    if (external || href) { a.target = "_blank"; a.rel = "noopener"; }
+    a.textContent = external ? "original post ↗" : s.where;
+    where.appendChild(a);
     info.appendChild(where);
   }
 

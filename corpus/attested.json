@@ -5379,6 +5379,21 @@
       ]
     },
     {
+      "key": "survival",
+      "spelling": "s ə ɹ ∅ v aɪ v ə l ∅",
+      "gloss": "Survival",
+      "confidence": "certain",
+      "source": "sevenhavens-book1.2",
+      "rects": [
+        {
+          "x": 0.41481896491350934,
+          "y": 0.11528570708230852,
+          "width": 0.16987183976468945,
+          "height": 0.044821191459321966
+        }
+      ]
+    },
+    {
       "key": "the",
       "spelling": "ð ə",
       "gloss": "The",
@@ -5492,6 +5507,21 @@
           "y": 0.36142781674836,
           "width": 0.09254816734233295,
           "height": 0.06291167089064686
+        }
+      ]
+    },
+    {
+      "key": "survival",
+      "spelling": "s ə ɹ ∅ v aɪ v ə l ∅",
+      "gloss": "Survival",
+      "confidence": "certain",
+      "source": "sevenhavens-book1.3",
+      "rects": [
+        {
+          "x": 0.414846921548766,
+          "y": 0.11478663994823828,
+          "width": 0.1703611222350475,
+          "height": 0.04583173671878436
         }
       ]
     },
@@ -5677,6 +5707,21 @@
           "y": 0.19287417081260363,
           "width": 0.16293532338308458,
           "height": 0.056716417910447764
+        }
+      ]
+    },
+    {
+      "key": "survival",
+      "spelling": "s ə ɹ ∅ v aɪ v ə l ∅",
+      "gloss": "Survival",
+      "confidence": "certain",
+      "source": "sevenhavens-book1.4",
+      "rects": [
+        {
+          "x": 0.4152500187522588,
+          "y": 0.1157431905341196,
+          "width": 0.17020231982488804,
+          "height": 0.04503821374603817
         }
       ]
     },

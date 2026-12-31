@@ -195,3 +195,47 @@
   .ref-where { color: var(--muted-2); font-size: 0.85rem; margin-left: 6px; }
   .ref-credit { color: var(--muted); font-size: 0.88rem; margin: 16px 0 0; }
   .ref-credit a { color: var(--accent); }
+
+/* The source thumbnail opens the annotated viewer rather than navigating away. */
+.source-thumb {
+  appearance: none; padding: 0; border: 0; background: none; cursor: zoom-in;
+}
+.source-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 9px; }
+.source-image-open { overflow: hidden; }
+.source-image-lightbox {
+  position: fixed; inset: 0; z-index: 80; background: rgb(0 0 0 / .88); padding: 12px;
+}
+.source-image-stage {
+  position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 8px;
+  background: #111; cursor: grab; touch-action: none;
+}
+.source-image-stage.dragging { cursor: grabbing; }
+.source-image-stage > img, .source-image-marks {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+}
+.source-image-stage > img { max-width: none; max-height: none; pointer-events: none; user-select: none; }
+.source-image-marks { pointer-events: none; }
+.source-image-mark {
+  position: absolute; box-sizing: border-box; padding: 0; border: 2px solid #e6a51a;
+  background: #ffcf3820; pointer-events: auto; cursor: help;
+}
+.source-image-mark:hover, .source-image-mark:focus-visible {
+  border-color: #fff; background: #ffcf3850; outline: 1px solid #111;
+}
+.source-image-close {
+  position: absolute; z-index: 4; right: 8px; top: 8px; width: 38px; height: 38px;
+  border: 1px solid #ffffff70; border-radius: 8px; background: #171717d9; color: white;
+  font: 28px/1 sans-serif; cursor: pointer;
+}
+.source-image-tip {
+  display: none; position: fixed; z-index: 82; pointer-events: none; min-width: 90px;
+  padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); box-shadow: 0 8px 24px #0008; text-align: center;
+}
+.source-image-tip.show { display: block; }
+.source-image-tip-word { --av-size: 32px; justify-content: center; margin: 0 auto 3px; }
+.source-image-tip-label { color: var(--muted); font-size: .82rem; }
+@media (max-width: 600px) {
+  .source-image-lightbox { padding: 4px; }
+  .source-image-close { right: 6px; top: 6px; }
+}

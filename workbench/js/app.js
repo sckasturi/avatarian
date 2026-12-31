@@ -582,8 +582,19 @@ function openSourceView(name) {
 function closeSourceView() {
   state.sourceView = null;
   $("sourceView").hidden = true;
+
+  // Browsing a source repoints the shared source selector so its image is
+  // shown beside the source's word list. The editor is hidden while that
+  // happens, so its selected entry is not updated. Before revealing the
+  // editor again, put the selector back on the entry it actually belongs
+  // to; otherwise the next commit (for example, when another sighting is
+  // selected) silently moves that entry to the last-browsed source.
+  const selected = state.index >= 0 ? state.entries[state.index] : null;
+  if (selected) renderSourceOptions(selected.source);
+
   $("editor").hidden = false;
   renderSourceList();
+  renderSourceRectOverlay();
 }
 
 function renderSourceView() {
@@ -1245,6 +1256,7 @@ function closeImport() {
   // for the entry editor also leaves it. showConvPanels() calls this and
   // then re-shows convEditor, so opening a convention is unaffected.
   $("convEditor").hidden = true;
+  applyZoom();
 }
 
 /**
@@ -2282,7 +2294,9 @@ function wire() {
   $("showSourceRects")?.addEventListener("change", renderSourceRectOverlay);
   $("showImpRects")?.addEventListener("change", renderImportRectOverlay);
   $("impImage")?.addEventListener("load", renderImportRectOverlay);
-  $("sourceImage").addEventListener("load", renderSourceRectOverlay);
+  // The source may still be loading when showSource() first calls applyZoom().
+  // Recalculate the image and wrapper dimensions once intrinsic dimensions exist.
+  $("sourceImage").addEventListener("load", applyZoom);
   $("times").addEventListener("input", updateRectPreview);
   $("editRect").addEventListener("click", () => {
     const source = state.sources[$("source").value];
